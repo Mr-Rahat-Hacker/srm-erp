@@ -78,3 +78,37 @@ Award approvals are routed by active administrator-configured currency and amoun
 After running `mvn verify` in `backend`, run `bash scripts/test-procurement.sh` from the repository root. Use Java 21, Python 3, curl and a local PostgreSQL 16 Docker container on port 5432. Set `PG_CONTAINER` to its name or ID (default `srm-db`). The development role `srm_user` must be able to create databases and install pgcrypto and pg_trgm. Use the same local DB_PASSWORD as the backend. Keep port 8091 free.
 
 The script starts the packaged API against a temporary database, creates synthetic users, exercises supplier onboarding, RFQ publication, quotation, negotiation, evaluation and two-stage approval, then verifies the award and queued integrations. It disables outbound SAP and email delivery. The exit trap stops the test API and drops the temporary database. GitHub Actions runs this test in the backend job.
+
+## Private Codespaces demo
+
+From the repo root, stop the usual backend with Ctrl+C and run `bash scripts/demo.sh`.
+Use Java 21, the packaged backend from Maven verify, Node 22 and the development
+Postgres container. The launcher builds the jar if missing. For a different container
+name set PG_CONTAINER. For a database on localhost set DEMO_DB_HOST=127.0.0.1.
+
+On first launch choose a unique training password shared by all 11 fictional users.
+Keep the Codespace and forwarded ports private. These accounts include a super admin.
+The launcher creates a separate srm_demo database and stores sample uploads under
+~/.srm-demo-documents. Outbound email and SAP delivery stay disabled. Keep the launcher
+running, start Angular as usual on port 4200, and sign out of any existing session.
+Use a private browser window for a second simultaneous role.
+
+| Login | What to try |
+| --- | --- |
+| super@demo.test | Manage users |
+| admin@demo.test | Review the two-stage INR approval policy |
+| verifier@demo.test | Review Demo Precision Parts and its sample document |
+| pending@demo.test | Check submitted supplier status |
+| draft@demo.test | Edit and submit the draft profile |
+| buyer@demo.test | Compare Bearings quotes and review the Pumps award |
+| steel@demo.test | Respond to the Shafts negotiation |
+| alloy@demo.test | Submit a Washers quotation |
+| first@demo.test | Review Gears at stage one |
+| second@demo.test | Review Valves at stage two |
+| auditor@demo.test | Search the audit trail and test pagination |
+
+The uploaded PNGs are placeholders. RFQs use relative deadlines starting on the
+first launch. Rerunning the script keeps your data and password. If seeding fails,
+the launcher refuses to overwrite the incomplete database. Stop the demo with
+Ctrl+C and run `mvn -f backend/pom.xml spring-boot:run` to use your original
+database again. Sign in again after changing databases.
