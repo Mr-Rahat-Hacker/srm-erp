@@ -128,7 +128,7 @@ public class SupplierLifecycleService {
                     SELECT m.user_id, 'SUPPLIER_STATUS_UPDATED', channels.channel, 'QUEUED',
                            'Supplier registration update',
                            'Your supplier profile status is now ' || ? || '.'
-                           || CASE WHEN ? IS NULL THEN '' ELSE ' ' || ? END,
+                           || CASE WHEN CAST(? AS text) IS NULL THEN '' ELSE ' ' || ? END,
                            '/dashboard'
                     FROM srm.supplier_user_membership m
                     CROSS JOIN (VALUES ('IN_APP'), ('EMAIL')) AS channels(channel)

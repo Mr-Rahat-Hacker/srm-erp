@@ -72,3 +72,9 @@ For production, set `SRM_JWT_SECRET` to a randomly generated value of at least 3
 The repository now contains working supplier registration and qualification, RFQ/invitation, versioned quotations, evaluation, negotiation, approval and award workflows, notifications, audit search, reporting, and a controlled SAP PIR outbox/gateway adapter. Backend unit and PostgreSQL integration tests, Angular unit tests, and the Angular production build run in GitHub Actions.
 
 Award approvals are routed by active administrator-configured currency and amount policies with ordered stages of up to 10 active approvers. Ranges use an inclusive minimum and exclusive maximum, cannot overlap within a currency, and every applied policy is audited; requests without a matching policy are blocked. Email delivery and SAP gateway calls require deployment-specific SMTP and authorized gateway configuration before live integration.
+
+## Procurement API smoke test
+
+After running `mvn verify` in `backend`, run `bash scripts/test-procurement.sh` from the repository root. Use Java 21, Python 3, curl and a local PostgreSQL 16 Docker container on port 5432. Set `PG_CONTAINER` to its name or ID (default `srm-db`). The development role `srm_user` must be able to create databases and install pgcrypto and pg_trgm. Use the same local DB_PASSWORD as the backend. Keep port 8091 free.
+
+The script starts the packaged API against a temporary database, creates synthetic users, exercises supplier onboarding, RFQ publication, quotation, negotiation, evaluation and two-stage approval, then verifies the award and queued integrations. It disables outbound SAP and email delivery. The exit trap stops the test API and drops the temporary database. GitHub Actions runs this test in the backend job.

@@ -52,7 +52,7 @@ public class RfqService {
                 """, UUID.class, rfqNumber, request.title().trim(), blankToNull(request.description()),
                 buyerId, blankToNull(request.projectCode()), blankToNull(request.department()),
                 blankToNull(request.plantCode()), blankToNull(request.purchasingGroup()),
-                request.currencyCode(), request.submissionDeadline(), request.requiredDeliveryDate(),
+                request.currencyCode(), java.sql.Timestamp.from(request.submissionDeadline()), request.requiredDeliveryDate(),
                 blankToNull(request.paymentTerms()), blankToNull(request.incoterms()));
 
         int lineNumber = 1;

@@ -99,7 +99,7 @@ public class SapVendorMappingService {
                      outcome, reason, changed_fields)
                 VALUES (?, 'USER', ?, 'SUPPLIER', ?, ?, 'SUCCESS', ?,
                         jsonb_build_object('sap_system_code', ?, 'sap_vendor_code',
-                                           jsonb_build_object('old', ?, 'new', ?)))
+                                           jsonb_build_object('old', CAST(? AS text), 'new', ?)))
                 """, actorId, action, supplierId, supplierId, reason, systemCode, oldCode, vendorCode);
         return new SapVendorMappingResponse(supplierId, systemCode, vendorCode, true);
     }
