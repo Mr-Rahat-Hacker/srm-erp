@@ -4,11 +4,13 @@ on:
   push:
     paths:
       - "backend/**"
+      - "scripts/**"
       - "frontend/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "scripts/**"
       - "frontend/**"
       - ".github/workflows/backend-ci.yml"
 
@@ -48,6 +50,10 @@ jobs:
           cache: maven
       - name: Run backend verification
         run: mvn --batch-mode verify
+      - name: Test procurement from supplier registration to award
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash ../scripts/test-procurement.sh
 
   frontend:
     name: Angular production build

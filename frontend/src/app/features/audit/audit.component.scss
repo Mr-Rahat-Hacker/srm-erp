@@ -8,8 +8,9 @@ h1 { margin:8px 0 5px; color:#17263b; font-size:clamp(27px,3vw,36px); letter-spa
 .filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:16px; border:1px solid #e6ebf1; border-radius:10px; background:#fff; }
 .filters label { display:grid; gap:6px; color:#53657a; font-size:10px; font-weight:750; }
 .filters input { box-sizing:border-box; min-height:35px; width:100%; padding:7px 9px; border:1px solid #dfe6ed; border-radius:6px; color:#30465e; font:inherit; font-size:10px; }
-.filters button { align-self:end; min-height:35px; border:0; border-radius:6px; background:#183b5d; color:white; font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
-.filters button:disabled { opacity:.55; }
+.pagination-controls { display:flex; gap:8px; margin-top:12px; }
+.pagination-controls button, .filters button { align-self:end; min-height:35px; border:0; border-radius:6px; background:#183b5d; color:white; font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
+.pagination-controls button:disabled, .filters button:disabled { opacity:.55; }
 .results { margin-top:18px; padding:16px; border:1px solid #e6ebf1; border-radius:10px; background:#fff; }
 .results header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .results h2 { margin:0 0 12px; font-size:15px; }

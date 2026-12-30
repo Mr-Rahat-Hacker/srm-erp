@@ -74,13 +74,13 @@ public class SapPirOutboxService {
                     'rfqNumber', ?,
                     'supplierId', ?::text,
                     'vendorCode', ?,
-                    'purchasingGroup', ?,
-                    'plantCode', ?,
+                    'purchasingGroup', CAST(? AS text),
+                    'plantCode', CAST(? AS text),
                     'quotationVersion', ?,
                     'currencyCode', ?,
                     'totalLandedCost', ?,
-                    'paymentTerms', ?,
-                    'incoterms', ?,
+                    'paymentTerms', CAST(? AS text),
+                    'incoterms', CAST(? AS text),
                     'items', (
                         SELECT jsonb_agg(jsonb_build_object(
                             'lineNumber', rl.line_number,

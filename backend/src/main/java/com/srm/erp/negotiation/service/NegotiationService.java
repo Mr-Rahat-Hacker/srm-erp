@@ -73,7 +73,7 @@ public class NegotiationService {
                          baseline_quotation_version_id)
                     VALUES (?, ?, ?, 'OPEN', ?, ?)
                     RETURNING negotiation_round_id
-                    """, UUID.class, rfqId, supplierId, roundNumber, request.responseDeadline(),
+                    """, UUID.class, rfqId, supplierId, roundNumber, java.sql.Timestamp.from(request.responseDeadline()),
                     participant.baselineVersionId());
             insertMessage(roundId, buyerId, "BUYER_REQUEST", request.initialRequest(), null);
             audit(buyerId, supplierId, rfqId, roundId, "NEGOTIATION_ROUND_OPENED");
@@ -89,7 +89,7 @@ public class NegotiationService {
                     JOIN srm.supplier_user_membership m ON m.supplier_id = ?
                     CROSS JOIN (VALUES ('IN_APP'), ('EMAIL')) AS channels(channel)
                     WHERE r.rfq_id = ? AND m.membership_status = 'ACTIVE'
-                    """, request.initialRequest(), request.responseDeadline(), supplierId, rfqId);
+                    """, request.initialRequest(), java.sql.Timestamp.from(request.responseDeadline()), supplierId, rfqId);
 
         }
         return listForBuyer(rfqId, buyerId);
@@ -137,7 +137,7 @@ public class NegotiationService {
                           WHERE nr.negotiation_round_id = ?
                       ), 0)
                     """, Integer.class, request.quotationVersionId(), round.rfqId(), round.supplierId(),
-                    round.openedAt(), roundId);
+                    java.sql.Timestamp.from(round.openedAt()), roundId);
             if (validVersion == null || validVersion != 1) {
                 throw new ResponseStatusException(BAD_REQUEST,
                         "Attach only a newly submitted revision for this negotiation");
@@ -188,13 +188,13 @@ public class NegotiationService {
                 JOIN srm.rfq f ON f.rfq_id = r.rfq_id
                 LEFT JOIN srm.quotation_version base
                   ON base.quotation_version_id = r.baseline_quotation_version_id
-                WHERE """ + scopeClause + " ORDER BY r.opened_at DESC",
+                WHERE\s""" + scopeClause + " ORDER BY r.opened_at DESC",
                 (rs, row) -> roundWithMessages(rs, true), rfqId, buyerId);
     }
 
     private NegotiationRoundResponse findRoundForSupplier(UUID roundId, UUID userId) {
         List<NegotiationRoundResponse> rounds = jdbc.query("""
-                SELECT r.negotiation_round_id, r.rfq_id, r.supplier_id, s.supplier_number, s.legal_name,
+                SELECT r.negotiation_round_id, r.rfq_id, f.rfq_number, f.title AS rfq_title, r.supplier_id, s.supplier_number, s.legal_name,
                        r.round_number, r.status, r.opened_at, r.response_deadline, r.closed_at,
                        r.outcome, r.outcome_remarks, base.version_number AS baseline_version_number
                 FROM srm.negotiation_round r
@@ -212,7 +212,7 @@ public class NegotiationService {
 
     private NegotiationRoundResponse findRoundForBuyer(UUID rfqId, UUID roundId, UUID buyerId) {
         List<NegotiationRoundResponse> rounds = jdbc.query("""
-                SELECT r.negotiation_round_id, r.rfq_id, r.supplier_id, s.supplier_number, s.legal_name,
+                SELECT r.negotiation_round_id, r.rfq_id, f.rfq_number, f.title AS rfq_title, r.supplier_id, s.supplier_number, s.legal_name,
                        r.round_number, r.status, r.opened_at, r.response_deadline, r.closed_at,
                        r.outcome, r.outcome_remarks, base.version_number AS baseline_version_number
                 FROM srm.negotiation_round r
