@@ -64,7 +64,7 @@
         </div>
       }
 
-      <form #quoteForm="ngForm" (ngSubmit)="saveDraft()">
+      <form #quoteForm="ngForm" (ngSubmit)="saveDraft(quoteForm)">
         <h3>{{ latestVersion?.versionStatus === 'SUBMITTED' ? 'Prepare a new revision' : 'Quotation details' }}</h3>
         <div class="form-grid">
           <label>Validity date <input name="validityDate" type="date" [(ngModel)]="form.validityDate" [disabled]="deadlinePassed"></label>
@@ -95,15 +95,15 @@
           </fieldset>
         }
         <div class="form-actions">
-          <button class="secondary-button" type="submit" [disabled]="quoteForm.invalid || saving || deadlinePassed">
+          <button class="secondary-button" type="submit" [disabled]="quoteForm.invalid || saving || submitting || deadlinePassed">
             {{ saving ? 'Saving…' : 'Save draft' }}
           </button>
-          <button class="primary-button" type="button" (click)="submitQuotation()" [disabled]="!canSubmit || submitting">
+          <button class="primary-button" type="button" (click)="submitQuotation()" [disabled]="quoteForm.dirty || quoteForm.invalid || !canSubmit || submitting">
             {{ submitting ? 'Submitting…' : 'Submit quotation version' }}
           </button>
         </div>
       </form>
-      <p class="helper-text">Every submitted revision is retained as a separate version. Currency must match the RFQ. The buyer cannot see drafts.</p>
+      <p class="helper-text">Save draft before submitting. Save again after editing. Every submitted revision is retained as a separate version. Currency must match the RFQ. The buyer cannot see drafts.</p>
     </section>
   }
 </div>

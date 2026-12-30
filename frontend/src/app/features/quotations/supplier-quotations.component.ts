@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
 import {
   QuotationDraftPayload,
   QuotationLineDraft,
@@ -17,6 +17,7 @@ import { SupplierQuotationsService } from './supplier-quotations.service';
   styleUrl: './supplier-quotations.component.scss',
 })
 export class SupplierQuotationsComponent implements OnInit {
+  private readonly changes = inject(ChangeDetectorRef);
   private readonly service = inject(SupplierQuotationsService);
 
   protected rfqs: SupplierRfqSummary[] = [];
@@ -38,7 +39,7 @@ export class SupplierQuotationsComponent implements OnInit {
   }
 
   protected get canSubmit(): boolean {
-    return !!this.selected && !this.deadlinePassed && !!this.form.validityDate
+    return this.latestVersion?.versionStatus === 'DRAFT' && !this.saving && !!this.selected && !this.deadlinePassed && !!this.form.validityDate
       && this.form.leadTimeDays !== '' && Number(this.form.leadTimeDays) >= 0
       && this.lines.length === this.selected.lines.length
       && this.lines.every((line) => Number(line.basicUnitPrice) > 0);
@@ -53,10 +54,12 @@ export class SupplierQuotationsComponent implements OnInit {
     this.errorMessage = '';
     this.service.getInvitedRfqs().subscribe({
       next: (response) => {
+        this.changes.markForCheck();
         this.rfqs = response.data ?? [];
         this.loading = false;
       },
       error: (error: HttpErrorResponse) => {
+        this.changes.markForCheck();
         this.errorMessage = error.status === 403
           ? 'This account does not have supplier portal access.'
           : error.error?.message ?? 'Unable to load your invited RFQs.';
@@ -70,17 +73,19 @@ export class SupplierQuotationsComponent implements OnInit {
     this.successMessage = '';
     this.service.getRfq(summary.rfqId).subscribe({
       next: (response) => {
+        this.changes.markForCheck();
         this.selected = response.data;
         this.loadDraft(response.data);
       },
       error: (error: HttpErrorResponse) => {
+        this.changes.markForCheck();
         this.errorMessage = error.error?.message ?? 'Unable to open this invited RFQ.';
       },
     });
   }
 
-  protected saveDraft(): void {
-    if (!this.selected || this.saving || this.deadlinePassed) return;
+  protected saveDraft(quoteForm: NgForm): void {
+    if (!this.selected || this.saving || this.submitting || this.deadlinePassed) return;
     this.saving = true;
     this.errorMessage = '';
     this.successMessage = '';
@@ -104,13 +109,16 @@ export class SupplierQuotationsComponent implements OnInit {
     };
     this.service.saveDraft(this.selected.rfqId, payload).subscribe({
       next: (response) => {
+        this.changes.markForCheck();
         this.selected = response.data;
         this.updateSummary(response.data);
         this.loadDraft(response.data);
+        quoteForm.form.markAsPristine();
         this.successMessage = response.message || 'Quotation draft saved. You can continue editing before submission.';
         this.saving = false;
       },
       error: (error: HttpErrorResponse) => {
+        this.changes.markForCheck();
         this.errorMessage = error.error?.message ?? 'Unable to save the quotation draft.';
         this.saving = false;
       },
@@ -124,6 +132,7 @@ export class SupplierQuotationsComponent implements OnInit {
     this.successMessage = '';
     this.service.submit(this.selected.rfqId).subscribe({
       next: (response) => {
+        this.changes.markForCheck();
         this.selected = response.data;
         this.updateSummary(response.data);
         this.loadDraft(response.data);
@@ -131,6 +140,7 @@ export class SupplierQuotationsComponent implements OnInit {
         this.submitting = false;
       },
       error: (error: HttpErrorResponse) => {
+        this.changes.markForCheck();
         this.errorMessage = error.error?.message ?? 'Unable to submit the quotation.';
         this.submitting = false;
       },

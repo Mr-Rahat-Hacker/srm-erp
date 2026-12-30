@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { QuotationComparison, RfqSummary } from './comparison.models';
 import { QuotationComparisonService } from './quotation-comparison.service';
@@ -12,6 +12,7 @@ import { QuotationComparisonService } from './quotation-comparison.service';
   styleUrl: './quotation-comparison.component.scss',
 })
 export class QuotationComparisonComponent implements OnInit {
+  private readonly changes = inject(ChangeDetectorRef);
   private readonly service = inject(QuotationComparisonService);
 
   protected rfqs: RfqSummary[] = [];
@@ -25,10 +26,12 @@ export class QuotationComparisonComponent implements OnInit {
     this.loadingRfqs = true;
     this.service.getRfqs().subscribe({
       next: (response) => {
+        this.changes.markForCheck();
         this.rfqs = response.data ?? [];
         this.loadingRfqs = false;
       },
       error: (error: HttpErrorResponse) => {
+        this.changes.markForCheck();
         this.errorMessage = error.status === 403
           ? 'Only the RFQ owner can compare its quotations.'
           : error.error?.message ?? 'Unable to load RFQs.';
@@ -43,10 +46,12 @@ export class QuotationComparisonComponent implements OnInit {
     this.loadingComparison = true;
     this.service.compare(this.selectedRfqId).subscribe({
       next: (response) => {
+        this.changes.markForCheck();
         this.comparison = response.data;
         this.loadingComparison = false;
       },
       error: (error: HttpErrorResponse) => {
+        this.changes.markForCheck();
         this.errorMessage = error.status === 403
           ? 'Your account cannot compare supplier quotations.'
           : error.error?.message ?? 'Unable to load quotation comparison.';
