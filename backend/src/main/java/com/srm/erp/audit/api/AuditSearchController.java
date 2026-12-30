@@ -2,7 +2,7 @@ package com.srm.erp.audit.api;
 
 import com.srm.erp.audit.service.AuditSearchService;
 import com.srm.erp.platform.response.ApiResponse;
-import com.srm.erp.platform.response.PageResponse;
+import com.srm.erp.audit.service.AuditSearchService.AuditPage;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -43,7 +43,7 @@ public class AuditSearchController {
     }
 
     @GetMapping("/page")
-    public ApiResponse<PageResponse<AuditEventRecord>> searchPage(
+    public ApiResponse<AuditPage> searchPage(
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String entityType,
             @RequestParam(required = false) UUID rfqId,

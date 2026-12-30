@@ -34,14 +34,21 @@ public class AuditSearchService {
         return searchPage(actorId, roles, action, entityType, rfqId, targetActor, from, to, 0, limit).items();
     }
 
+    public record AuditPage(List<AuditEventRecord> items, int page, int size, long totalElements,
+                            int totalPages, Instant cutoff) {}
+
     @Transactional
-    public PageResponse<AuditEventRecord> searchPage(UUID actorId, Set<String> roles, String action,
+    public AuditPage searchPage(UUID actorId, Set<String> roles, String action,
                                                       String entityType, UUID rfqId, UUID targetActor,
                                                       Instant from, Instant to, int page, int size) {
         if (page < 0 || size < 1 || size > 200) {
             throw new ResponseStatusException(BAD_REQUEST,
                     "Page must be non-negative and size must be between 1 and 200");
         }
+        // Audit searches log their own event with PostgreSQL now(). Exclude this
+        // transaction and reuse the exclusive boundary on subsequent pages.
+        Instant started = jdbc.queryForObject("SELECT now()", Timestamp.class).toInstant();
+        Instant cutoff = to != null && to.isBefore(started) ? to : started;
         boolean fullAccess = roles.contains("AUDITOR") || roles.contains("SRM_ADMIN")
                 || roles.contains("SUPER_ADMIN");
         String where = """
@@ -60,7 +67,7 @@ public class AuditSearchService {
                 blankToNull(action), blankToNull(action),
                 blankToNull(entityType), blankToNull(entityType),
                 rfqId, rfqId, targetActor, targetActor,
-                timestamp(from), timestamp(from), timestamp(to), timestamp(to)
+                timestamp(from), timestamp(from), timestamp(cutoff), timestamp(cutoff)
         };
         Long total = jdbc.queryForObject("""
                 SELECT count(*) FROM srm.audit_event e
@@ -84,11 +91,13 @@ public class AuditSearchService {
                     (actor_user_id, actor_type, effective_roles, action_code, entity_type,
                      outcome, changed_fields)
                 VALUES (?, 'USER', string_to_array(?, ','), 'AUDIT_SEARCH', 'AUDIT_EVENT', 'SUCCESS',
-                        jsonb_build_object('action', ?, 'entityType', ?, 'rfqId', ?,
-                                           'targetActor', ?, 'from', ?, 'to', ?, 'resultCount', ?))
+                        jsonb_build_object('action', CAST(? AS text), 'entityType', CAST(? AS text), 'rfqId', CAST(? AS uuid),
+                                           'targetActor', CAST(? AS uuid), 'from', CAST(? AS timestamptz),
+                                           'to', CAST(? AS timestamptz), 'resultCount', ?))
                 """, actorId, String.join(",", roles), blankToNull(action),
-                blankToNull(entityType), rfqId, targetActor, from, to, total == null ? 0 : total);
-        return PageResponse.of(events, page, size, total == null ? 0 : total);
+                blankToNull(entityType), rfqId, targetActor, timestamp(from), timestamp(cutoff), total == null ? 0 : total);
+        var result = PageResponse.of(events, page, size, total == null ? 0 : total);
+        return new AuditPage(events, page, size, result.totalElements(), result.totalPages(), cutoff);
     }
 
     private Object[] pageArguments(Object[] filters, int size, long offset) {

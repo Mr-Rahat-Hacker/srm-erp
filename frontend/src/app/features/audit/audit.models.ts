@@ -19,6 +19,7 @@ export interface AuditEvent {
 }
 
 export interface PageData<T> {
+  cutoff: string;
   items: T[];
   page: number;
   size: number;
